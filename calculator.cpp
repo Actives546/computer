@@ -223,11 +223,20 @@ void Calculator::onDecimalClicked()
 
     QString displayText = display->text();
 
+    int lastOperatorIndex = -1;
+    for (int i = displayText.length() - 1; i >= 0; --i) {
+        QChar c = displayText[i];
+        if (c == '+' || c == '-' || c == CHAR_MULTIPLY || c == CHAR_DIVIDE) {
+            lastOperatorIndex = i;
+            break;
+        }
+    }
+
     QString lastNumber;
-    QRegularExpression regex("(\\d+\\.?\\d*)$");
-    QRegularExpressionMatch match = regex.match(displayText);
-    if (match.hasMatch()) {
-        lastNumber = match.captured(1);
+    if (lastOperatorIndex == -1) {
+        lastNumber = displayText;
+    } else {
+        lastNumber = displayText.mid(lastOperatorIndex + 1);
     }
 
     if (lastNumber.contains('.')) {
@@ -465,11 +474,24 @@ QString Calculator::formatResult(double result)
         return "Error";
     }
 
+    const double MAX_DISPLAY_VALUE = 1e15;
+    const double MIN_DISPLAY_VALUE = 1e-10;
+
+    double absResult = std::abs(result);
+    
+    if (absResult >= MAX_DISPLAY_VALUE || (absResult < MIN_DISPLAY_VALUE && absResult > 0)) {
+        return QString::number(result, 'g', 10);
+    }
+
     QString resultStr;
     if (std::floor(result) == result) {
-        resultStr = QString::number(static_cast<long long>(result));
+        if (absResult <= 9e18) {
+            resultStr = QString::number(static_cast<long long>(result));
+        } else {
+            resultStr = QString::number(result, 'g', 15);
+        }
     } else {
-        resultStr = QString::number(result, 'g', 10);
+        resultStr = QString::number(result, 'g', 15);
     }
 
     if (resultStr.length() > 15) {
